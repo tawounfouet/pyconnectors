@@ -17,12 +17,13 @@ uv run python examples/<filename>.py
 | 02 | [`02_from_json_config.py`](#02-configuration-from-json) | Load config from a JSON file |
 | 03 | [`03_from_env_vars.py`](#03-configuration-from-environment-variables) | Load config from env vars |
 | 04 | [`04_hooks_and_logging.py`](#04-hooks--lifecycle-logging) | Pre / post / on_error hooks |
-| 08 | [`08_database_connectors.py`](#08-database-connectors) | SQLite in-memory |
+| 08 | [`08_database_connectors.py`](#08-database-connectors) | SQLite in-memory & persistent |
 | 09 | [`09_email_connectors.py`](#09-email-connectors) | Resend API & Gmail SMTP |
 | 10 | [`10_social_connectors.py`](#10-social-connectors) | Twitter / X API v2 |
 | 11 | [`11_storage_connectors.py`](#11-storage-connectors) | Amazon S3 |
 | 12 | [`12_http_auth.py`](#12-http-authentication) | Basic Auth, API Keys & sessions |
 | 13 | [`13_auth_connectors.py`](#13-auth-connectors) | JWT encoding & OAuth2 flow |
+| 14 | [`14_real_databases.py`](#14-real-cloud-databases) | PostgreSQL · MySQL · MongoDB · Redis via `.env` |
 
 ---
 
@@ -452,6 +453,82 @@ result = api.safe_execute("GET", "https://api.example.com/protected/resource")
 
 ---
 
+## 14 — Real Cloud Databases
+
+**File:** `examples/14_real_databases.py`  
+**Dependencies:** `psycopg[binary]`, `pymysql`, `cryptography`, `pymongo`, `redis`, `python-dotenv`
+
+```bash
+uv pip install "pyconnectors[postgresql,mysql,mongodb,redis]" cryptography python-dotenv
+```
+
+Connects to all four live cloud databases in sequence, reading credentials from a `.env` file. Each section creates a temporary table / collection / key, performs a full read-write cycle, then cleans up.
+
+```python
+from dotenv import load_dotenv
+load_dotenv()   # reads POSTGRES_URL, MYSQL_URL, MONGODB_URL, REDIS_URL from .env
+
+import os
+from pyconnectors.config import ConnectorConfig
+from pyconnectors.factory import ConnectorFactory
+import pyconnectors.connectors.database.postgresql  # noqa
+import pyconnectors.connectors.database.mysql       # noqa
+import pyconnectors.connectors.database.mongodb     # noqa
+import pyconnectors.connectors.database.redis       # noqa
+
+# PostgreSQL — URL param key: "url" (alias for "dsn")
+pg = ConnectorFactory.create(
+    "database.postgresql",
+    config=ConnectorConfig(params={"url": os.environ["POSTGRES_URL"]}),
+)
+result = pg.safe_execute("SELECT version()")
+print(result.data[0][0])   # PostgreSQL 17.x on …
+
+# MySQL — URL parsed automatically via urllib.parse.urlparse
+mysql = ConnectorFactory.create(
+    "database.mysql",
+    config=ConnectorConfig(params={"url": os.environ["MYSQL_URL"]}),
+)
+result = mysql.safe_execute("SELECT VERSION()")
+print(result.data)
+
+# MongoDB — URL param key: "url" (alias for "uri")
+mongo = ConnectorFactory.create(
+    "database.mongodb",
+    config=ConnectorConfig(params={
+        "url": os.environ["MONGODB_URL"],
+        "database": os.environ.get("MONGODB_DATABASE", "default"),
+    }),
+)
+mongo.safe_execute("demo", "insert_one", data={"hello": "world"})
+
+# Redis — URL param key: "url"
+r = ConnectorFactory.create(
+    "database.redis",
+    config=ConnectorConfig(params={"url": os.environ["REDIS_URL"]}),
+)
+r.safe_execute("set", key="ping", value="pong")
+print(r.safe_execute("get", key="ping").data)   # "pong"
+```
+
+**Key concepts:**
+- All four connectors accept a single `url` / `uri` / `dsn` param — no manual host/port/user parsing needed
+- `python-dotenv`'s `load_dotenv()` populates `os.environ` from `.env` before any connector is created
+- `safe_execute()` wraps every call — connection errors surface in `result.error`, never as uncaught exceptions
+- MySQL 8 requires the `cryptography` package for `caching_sha2_password` authentication
+
+**`.env` template** (copy from `.env.example`):
+
+```bash
+POSTGRES_URL=postgres://user:pass@host:5432/dbname
+MYSQL_URL=mysql://user:pass@host:3306/dbname
+MONGODB_URL=mongodb://user:pass@host:27017/?directConnection=true
+MONGODB_DATABASE=default
+REDIS_URL=redis://default:pass@host:6379/0
+```
+
+---
+
 ## Running All Examples
 
 ```bash
@@ -460,7 +537,11 @@ uv run python examples/01_basic_usage.py
 uv run python examples/04_hooks_and_logging.py
 uv run python examples/08_database_connectors.py
 
-# Run with optional dependencies
+# Real cloud databases (requires .env with credentials)
+uv pip install "pyconnectors[postgresql,mysql,mongodb,redis]" cryptography python-dotenv
+uv run python examples/14_real_databases.py
+
+# With optional dependencies
 uv pip install "pyconnectors[s3]"
 uv run python examples/11_storage_connectors.py
 

@@ -19,7 +19,12 @@ class RedisConnector(BaseConnector):
                 "Redis connector requires redis. Install with: pip install pyconnectors[redis]"
             )
 
-        url = self.config.params.get("url")
+        # Accept DATABASE_URL / REDIS_URL (PaaS standard) as aliases
+        url = (
+            self.config.params.get("url")
+            or self.config.params.get("database_url")
+            or self.config.params.get("redis_url")
+        )
 
         if not url:
             host = self.config.params.get("host", "localhost")

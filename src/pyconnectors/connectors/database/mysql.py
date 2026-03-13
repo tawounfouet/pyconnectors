@@ -1,4 +1,5 @@
 from typing import Any
+from urllib.parse import urlparse
 
 from pyconnectors.base import BaseConnector
 from pyconnectors.registry import connector
@@ -19,18 +20,38 @@ class MySQLConnector(BaseConnector):
                 "MySQL connector requires pymysql. Install with: pip install pyconnectors[mysql]"
             )
 
-        host = self.config.params.get("host", "localhost")
-        port = self.config.params.get("port", 3306)
-        user = self.config.params.get("user")
-        password = self.config.params.get("password")
-        database = self.config.params.get("database")
+        # Accept a URL like mysql://user:password@host:3306/dbname
+        url = (
+            self.config.params.get("url")
+            or self.config.params.get("database_url")
+            or self.config.params.get("mysql_url")
+        )
+
+        if url:
+            parsed = urlparse(url)
+            host = parsed.hostname or "localhost"
+            port = parsed.port or 3306
+            user = parsed.username
+            password = parsed.password
+            # strip leading "/" from path to get the database name
+            database = parsed.path.lstrip("/") or None
+        else:
+            host = self.config.params.get("host", "localhost")
+            port = self.config.params.get("port", 3306)
+            user = self.config.params.get("user")
+            password = self.config.params.get("password")
+            database = self.config.params.get("database")
 
         if not all([user, password, database]):
-            raise ValueError("Configuration missing 'user', 'password', or 'database' parameters.")
+            raise ValueError(
+                "Configuration missing connection details. "
+                "Set 'url' (e.g. mysql://user:pass@host/db) or individual "
+                "'user', 'password', and 'database' params."
+            )
 
         with pymysql.connect(
             host=host,
-            port=port,
+            port=int(port),
             user=user,
             password=password,
             database=database,

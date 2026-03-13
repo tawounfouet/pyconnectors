@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-03-13
+
+### Added
+- **`examples/14_real_databases.py`**: End-to-end example connecting to live PostgreSQL, MySQL, MongoDB and Redis instances. Reads credentials from `.env` via `python-dotenv`. Each section performs a full create / read / write / delete cycle then cleans up.
+- **`.env.example`**: Complete template for all connector families (database, HTTP, auth, email, storage, social, payment, fitness) using `<SERVICE>_URL` naming convention compatible with Heroku, Railway, Render, Fly.io, etc.
+- **`.vscode/settings.json`**: Pins `python.defaultInterpreterPath` to `${workspaceFolder}/.venv/bin/python` so VS Code activates the correct interpreter.
+
+### Changed
+- **`database.mysql`**: Added URL parsing via `urllib.parse.urlparse`. Connector now accepts `url`, `database_url`, or `mysql_url` in addition to individual `host`/`port`/`user`/`password`/`database` params.
+- **`database.postgresql`**: Already accepted `dsn` / `url` / `database_url` — no change, documented explicitly.
+- **`database.mongodb`**: Already accepted `uri` / `url` / `database_url` — no change, documented explicitly.
+- **`database.redis`**: Already accepted `url` / `database_url` / `redis_url` — no change, documented explicitly.
+- **`docs/connectors/database.md`**: Full rewrite — URL alias table, per-connector configuration reference, `.env` naming convention, link to example 14.
+- **`docs/examples.md`**: Added example 14 to the table of contents and added a full documentation section.
+- **`README.md`**: Updated example count (13 → 14) in the docs table and project structure block.
+
+### Fixed
+- **Shell VIRTUAL_ENV warning**: `uv run` was emitting `VIRTUAL_ENV does not match the project environment path` because VS Code injects a stale `VIRTUAL_ENV` into every terminal it spawns. Fixed by adding `unset VIRTUAL_ENV` to `~/.zshenv` (runs before every shell) and `export UV_PROJECT_ENVIRONMENT=...` to `~/.zshrc`.
+
 ## [0.2.0] — 2026-03-13
 
 ### Added

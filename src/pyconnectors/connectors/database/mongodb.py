@@ -25,11 +25,18 @@ class MongoDBConnector(BaseConnector):
                 "MongoDB connector requires pymongo. Install with: pip install pyconnectors[mongodb]"
             )
 
-        uri = self.config.params.get("uri")
+        # Accept DATABASE_URL (PaaS standard) as an alias for uri
+        uri = (
+            self.config.params.get("uri")
+            or self.config.params.get("url")
+            or self.config.params.get("database_url")
+        )
         database = self.config.params.get("database")
 
         if not uri or not database:
-            raise ValueError("Configuration missing 'uri' or 'database' parameters.")
+            raise ValueError(
+                "Configuration missing 'uri'/'url'/'database_url' or 'database' parameter."
+            )
 
         client: Any = pymongo.MongoClient(uri)
         db = client[database]
