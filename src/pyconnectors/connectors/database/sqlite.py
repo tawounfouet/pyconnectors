@@ -9,17 +9,25 @@ from pyconnectors.registry import connector
 class SQLiteConnector(BaseConnector):
     """SQLite Connector using stdlib sqlite3."""
 
-    def execute(self, query: str, params: tuple[Any, ...] | None = None) -> list[Any]:
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
         database = self.config.params.get("database", ":memory:")
+        # Keep a single connection so that :memory: databases persist across calls
+        self._conn = sqlite3.connect(database, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
 
-        with sqlite3.connect(database) as conn:
-            conn.row_factory = sqlite3.Row
-            cur = conn.cursor()
-            cur.execute(query, params or ())
+    def execute(self, query: str, params: tuple[Any, ...] | None = None) -> list[Any]:
+        cur = self._conn.cursor()
+        cur.execute(query, params or ())
+        self._conn.commit()
 
-            try:
-                # Convert rows to dicts for easier consumption
-                return [dict(row) for row in cur.fetchall()]
-            except sqlite3.ProgrammingError:
-                # e.g., for INSERT/UPDATE without returning rows
-                return []
+        try:
+            # Convert rows to dicts for easier consumption
+            return [dict(row) for row in cur.fetchall()]
+        except sqlite3.ProgrammingError:
+            # e.g., for INSERT/UPDATE without returning rows
+            return []
+
+    def close(self) -> None:
+        """Close the underlying SQLite connection."""
+        self._conn.close()

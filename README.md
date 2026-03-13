@@ -491,12 +491,13 @@ uv run pytest tests/test_config.py -v
 
 | Document | Contenu |
 |---|---|
-| [`docs/quickstart.md`](docs/quickstart.md) | Démarrage rapide, exemples Python |
+| [`docs/quickstart.md`](docs/quickstart.md) | Démarrage rapide, installation, hooks |
+| [`docs/examples.md`](docs/examples.md) | Guide complet des 13 exemples (`examples/`) |
 | [`docs/cli.md`](docs/cli.md) | Référence CLI complète, raccourcis shell |
 | [`docs/architecture.md`](docs/architecture.md) | Architecture interne, patterns |
 | [`docs/contributing.md`](docs/contributing.md) | Guide pour créer un nouveau connecteur |
 | [`docs/connectors/`](docs/connectors/) | Documentation par catégorie de connecteur |
-| [`examples/`](examples/) | 13 exemples commentés (CLI, Django, FastAPI, Jupyter…) |
+| [`examples/`](examples/) | 13 exemples commentés (HTTP, DB, email, S3, OAuth2…) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Historique des versions |
 
 ---

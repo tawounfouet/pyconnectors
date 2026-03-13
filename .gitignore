@@ -95,3 +95,7 @@ dmypy.json
 
 # Ruff
 .ruff_cache/
+
+# PyConnectors — generated / local files
+examples/*.db
+examples/*.sqlite

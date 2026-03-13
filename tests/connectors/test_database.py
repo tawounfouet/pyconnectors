@@ -130,21 +130,16 @@ def test_redis_connector_execute(mock_redis):
     mock_client.get.assert_called_with("mykey")
 
 
-@patch("pyconnectors.connectors.database.sqlite.sqlite3")
-def test_sqlite_connector_execute(mock_sqlite3):
+def test_sqlite_connector_execute():
+    """Use a real in-memory SQLite DB — no mock needed (stdlib, zero side-effects)."""
     config = ConnectorConfig(params={"database": ":memory:"})
     connector = SQLiteConnector(config)
 
-    mock_conn = MagicMock()
-    mock_cursor = MagicMock()
-
-    mock_sqlite3.connect.return_value.__enter__.return_value = mock_conn
-    mock_conn.cursor.return_value = mock_cursor
-
-    mock_cursor.fetchall.return_value = [{"col": "val1"}]
-
-    result = connector.execute("SELECT * FROM table")
+    # DDL
+    connector.execute("CREATE TABLE items (col TEXT NOT NULL)")
+    # DML
+    connector.execute("INSERT INTO items (col) VALUES (?)", ("val1",))
+    # Query
+    result = connector.execute("SELECT * FROM items")
 
     assert result == [{"col": "val1"}]
-    mock_sqlite3.connect.assert_called_with(":memory:")
-    mock_cursor.execute.assert_called_with("SELECT * FROM table", ())
