@@ -1,6 +1,6 @@
 [project]
 name = "pyconnectors"
-version = "0.1.0"
+version = "0.2.0"
 description = "Universal framework for external service connectors."
 authors = [{ name = "Jules", email = "jules@example.com" }]
 readme = "README.md"
@@ -12,7 +12,10 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
 ]
-dependencies = []
+dependencies = [
+    "typer>=0.9.0",
+    "rich>=13.0.0",
+]
 
 [project.optional-dependencies]
 postgresql = ["psycopg[binary]"]
@@ -26,7 +29,6 @@ adls = ["azure-storage-file-datalake"]
 cloudinary = ["cloudinary"]
 auth = ["PyJWT", "python3-saml"]
 payment = ["stripe"]
-cli = ["typer", "rich"]
 dev = [
     "pytest",
     "pytest-mock",
@@ -37,6 +39,17 @@ dev = [
 
 [project.scripts]
 pyconnectors = "pyconnectors.cli.app:app"
+con = "pyconnectors.cli.app:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pyconnectors"]
+
+[tool.uv]
+package = true
 
 [tool.ruff]
 line-length = 100
@@ -76,3 +89,8 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[dependency-groups]
+dev = [
+    "hatchling>=1.29.0",
+]

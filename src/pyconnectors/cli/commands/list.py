@@ -66,8 +66,10 @@ def main() -> None:
     table = Table(title="Available Connectors")
     table.add_column("Name", style="cyan")
     table.add_column("Class", style="magenta")
+    table.add_column("Description", style="white")
 
     for name, cls in sorted(connectors.items()):
-        table.add_row(name, cls.__name__)
+        doc = (cls.__doc__ or "").strip().splitlines()[0].strip() if cls.__doc__ else ""
+        table.add_row(name, cls.__name__, doc)
 
     console.print(table)
